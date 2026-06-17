@@ -1,0 +1,34 @@
+# Prometheus PushGateway — приймає метрики від batch-скрипта train_and_push.py.
+# Prometheus (kube-prometheus-stack) скрейпить його через ServiceMonitor.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pushgateway
+  namespace: infra-tools
+spec:
+  destination:
+    namespace: monitoring
+    server: https://kubernetes.default.svc
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus-pushgateway
+    targetRevision: 3.6.1
+    helm:
+      releaseName: pushgateway
+      valuesObject:
+        service:
+          type: ClusterIP
+          port: 9091
+        # ServiceMonitor — щоб Prometheus автоматично збирав метрики PushGateway
+        serviceMonitor:
+          enabled: true
+          namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true

@@ -1,0 +1,69 @@
+# Тема 8 — стек моніторингу (Prometheus + Grafana + Alertmanager) через ArgoCD.
+# Потрібен, щоб бачити метрики mlflow_accuracy / mlflow_loss у Grafana.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prometheus-operator
+  namespace: infra-tools
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  destination:
+    namespace: monitoring
+    server: "https://kubernetes.default.svc"
+  source:
+    repoURL: "https://prometheus-community.github.io/helm-charts"
+    chart: kube-prometheus-stack
+    targetRevision: 75.16.1
+    helm:
+      releaseName: monitoring
+      valuesObject:
+        defaultRules:
+          create: true
+          rules:
+            cpu: true
+            memory: true
+        prometheus:
+          ingress:
+            enabled: false
+          prometheusSpec:
+            # збирати ВСІ ServiceMonitor-и (зокрема pushgateway), а не лише свої
+            serviceMonitorSelector: {}
+            serviceMonitorSelectorNilUsesHelmValues: false
+            retention: 2d
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+        alertmanager:
+          enabled: false
+        grafana:
+          ingress:
+            enabled: false
+          adminPassword: prom-operator
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+        prometheusOperator:
+          admissionWebhooks:
+            enabled: false
+            patch:
+              enabled: false
+          tls:
+            enabled: false
+        kube-state-metrics:
+          prometheus:
+            monitor:
+              enabled: true
+        prometheus-node-exporter:
+          service:
+            port: 9200
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
+    automated:
+      prune: true
+      selfHeal: true

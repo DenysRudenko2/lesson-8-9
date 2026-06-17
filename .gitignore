@@ -1,0 +1,12 @@
+# Python
+experiments/venv/
+**/__pycache__/
+*.pyc
+experiments/.env
+mlruns/
+
+# Terraform (на випадок)
+**/.terraform/
+*.tfstate*
+
+# best_model/ НЕ ігноруємо — це деліверабл
